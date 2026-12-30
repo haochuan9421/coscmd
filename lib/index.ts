@@ -382,6 +382,7 @@ export class Client {
         throw new Error("source should be nonempty string");
       }
       const normalizedTarget = target.startsWith("/") ? target.slice(1) : target;
+      const normalizeCosKey = (key: string) => key.replace(/\\/g, "/");
 
       let files: Pick<FileRes, "rPath" | "fullPath" | "cosKey">[] = [];
 
@@ -406,7 +407,7 @@ export class Client {
                     `${rename ? Client.randomString(rename === true ? 16 : rename) : parsed.name}${parsed.ext}`
                   );
 
-            return { rPath: path.relative(cwd, fullPath), fullPath, cosKey };
+            return { rPath: path.relative(cwd, fullPath), fullPath, cosKey: normalizeCosKey(cosKey) };
           });
         } else if (stat.isDirectory()) {
           debug(`upload "source" is directory`);
@@ -425,7 +426,7 @@ export class Client {
                 flat ? path.basename(renamedFilePath) : path.relative(sourcePath, renamedFilePath)
               );
 
-              return { rPath: path.relative(cwd, fullPath), fullPath, cosKey };
+              return { rPath: path.relative(cwd, fullPath), fullPath, cosKey: normalizeCosKey(cosKey) };
             }
           );
         } else {
@@ -441,7 +442,7 @@ export class Client {
         if (fullPaths.length) {
           // 找出所有匹配到的文件的公共访问路径
           const commonPrefix = Client.longestCommonPrefix(fullPaths);
-          const commonDir = commonPrefix.endsWith("/") ? commonPrefix : path.dirname(commonPrefix);
+          const commonDir = commonPrefix.endsWith(path.sep) ? commonPrefix : path.dirname(commonPrefix);
 
           files = fullPaths.map((fullPath) => {
             const renamedFilePath = rename
@@ -454,7 +455,7 @@ export class Client {
               normalizedTarget,
               flat ? path.basename(renamedFilePath) : path.relative(commonDir, renamedFilePath)
             );
-            return { rPath: path.relative(cwd, fullPath), fullPath, cosKey };
+            return { rPath: path.relative(cwd, fullPath), fullPath, cosKey: normalizeCosKey(cosKey) };
           });
         }
       }
